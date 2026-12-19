@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState, type RefObject } from 'react';
+import type Lenis from 'lenis';
 import { url } from '../../lib/url';
 import { CHEESES, FINISHES, SAUCES, findRecipe, pickRecipe, toppingSentence, type Recipe } from '../../data/recipes';
 import { site } from '../../data/site';
@@ -45,9 +46,19 @@ export default function PizzaHero() {
 function ScrollHero({ recipe, onShuffle }: { recipe: Recipe; onShuffle: () => void }) {
   const section = useRef<HTMLElement>(null);
   const [pinned] = useState(pinnedProgress);
-  const progress = useScrollProgress(section, true, pinned);
+  const lenis = useRef<Lenis | null>(null);
+  const progress = useScrollProgress(section, true, pinned, lenis);
   const [active, setActive] = useState(true);
   const [clean] = useState(renderMode);
+
+  /** Fast-forward to the end of the animation (the finished pie), not past the hero. */
+  const skipToEnd = () => {
+    const el = section.current;
+    if (!el) return;
+    const end = el.getBoundingClientRect().top + window.scrollY + el.offsetHeight - window.innerHeight;
+    if (lenis.current) lenis.current.scrollTo(end, { duration: 2.2 });
+    else window.scrollTo({ top: end, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     if (!section.current) return;
@@ -62,7 +73,7 @@ function ScrollHero({ recipe, onShuffle }: { recipe: Recipe; onShuffle: () => vo
         <Suspense fallback={null}>
           <PizzaScene progress={progress} recipe={recipe} active={active} clean={clean} />
         </Suspense>
-        {!clean && <Captions progress={progress} recipe={recipe} onShuffle={onShuffle} />}
+        {!clean && <Captions progress={progress} recipe={recipe} onShuffle={onShuffle} onSkip={skipToEnd} />}
       </div>
     </section>
   );
@@ -103,8 +114,8 @@ function captionFor(id: StageId, recipe: Recipe): Caption {
   }
 }
 
-/** Re-renders only when the stage changes; the progress bar is updated directly. */
-function useStageIndex(progress: Progress, bar: RefObject<HTMLDivElement | null>) {
+/** Re-renders only when the stage changes; the progress marker is moved directly. */
+function useStageIndex(progress: Progress, marker: RefObject<HTMLDivElement | null>) {
   const [state, setState] = useState({ index: 0, intro: true, cta: false });
   useEffect(() => {
     let raf = 0;
@@ -113,18 +124,25 @@ function useStageIndex(progress: Progress, bar: RefObject<HTMLDivElement | null>
       const intro = progress.p < 0.012;
       const cta = index === STAGES.length - 1 && local > 0.35;
       setState((s) => (s.index === index && s.intro === intro && s.cta === cta ? s : { index, intro, cta }));
-      if (bar.current) bar.current.style.transform = `scaleY(${progress.p})`;
+      if (marker.current) marker.current.style.top = `${progress.p * 100}%`;
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [progress, bar]);
+  }, [progress, marker]);
   return state;
 }
 
-function Captions({ progress, recipe, onShuffle }: { progress: Progress; recipe: Recipe; onShuffle: () => void }) {
-  const bar = useRef<HTMLDivElement>(null);
-  const { index, intro, cta } = useStageIndex(progress, bar);
+interface CaptionsProps {
+  progress: Progress;
+  recipe: Recipe;
+  onShuffle: () => void;
+  onSkip: () => void;
+}
+
+function Captions({ progress, recipe, onShuffle, onSkip }: CaptionsProps) {
+  const marker = useRef<HTMLDivElement>(null);
+  const { index, intro, cta } = useStageIndex(progress, marker);
 
   return (
     <div className="pointer-events-none absolute inset-0 text-flour">
@@ -184,7 +202,7 @@ function Captions({ progress, recipe, onShuffle }: { progress: Progress; recipe:
                     <a href={url("/parties")} className="btn btn-primary">
                       Book a pizza party
                     </a>
-                    <a href={site.orderUrl || '/menu'} className="btn btn-ghost">
+                    <a href={url(site.orderUrl || '/menu')} className="btn btn-ghost">
                       Order for pickup
                     </a>
                     <button type="button" onClick={onShuffle} className="btn btn-link" title="Pick another pizza">
@@ -198,9 +216,25 @@ function Captions({ progress, recipe, onShuffle }: { progress: Progress; recipe:
         );
       })}
 
-      {/* Progress rail */}
-      <div className="absolute right-4 top-1/2 hidden h-48 w-[3px] -translate-y-1/2 overflow-hidden rounded-full bg-flour/15 sm:block">
-        <div ref={bar} className="h-full w-full origin-top scale-y-0 bg-ember" />
+      {/* Progress arrow: rides down the right edge with the animation, pointing at the
+          scrollbar. Hover (or focus) reveals a button to fast-forward to the finished pie. */}
+      <div className="absolute bottom-[14%] right-1.5 top-[14%] hidden sm:block">
+        <div ref={marker} className="group pointer-events-auto absolute right-0 top-0 flex -translate-y-1/2 items-center gap-2 py-3 pl-6">
+          <button
+            type="button"
+            onClick={onSkip}
+            disabled={cta}
+            className="translate-x-2 whitespace-nowrap rounded-full bg-char/85 px-4 py-2 text-xs font-semibold text-flour opacity-0 shadow-xl ring-1 ring-flour/15 backdrop-blur-md transition-all duration-200 hover:bg-tomato focus-visible:translate-x-0 focus-visible:opacity-100 group-hover:translate-x-0 group-hover:opacity-100 disabled:hidden"
+          >
+            Skip to the finished pie ↓
+          </button>
+          <span className="font-sans text-[11px] font-semibold tabular-nums tracking-[0.15em] text-flour/75 drop-shadow">
+            {String(index + 1).padStart(2, '0')}
+          </span>
+          <svg className="h-4 w-4 text-ember drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 2.5l10 5.5-10 5.5 2.5-5.5z" fill="currentColor" />
+          </svg>
+        </div>
       </div>
     </div>
   );
@@ -237,7 +271,7 @@ function StaticHero({ recipe, onShuffle }: { recipe: Recipe; onShuffle: () => vo
           <a href={url("/parties")} className="btn btn-primary">
             Book a pizza party
           </a>
-          <a href={site.orderUrl || '/menu'} className="btn btn-ghost">
+          <a href={url(site.orderUrl || '/menu')} className="btn btn-ghost">
             Order for pickup
           </a>
           <button type="button" onClick={onShuffle} className="btn btn-link">

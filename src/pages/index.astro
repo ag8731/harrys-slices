@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import { url } from '../lib/url';
 import { Picture } from 'astro:assets';
 import harryAtTheOven from '../assets/photos/harry-peering-into-oven.jpg';
+import margheritaWide from '../assets/photos/margherita-wide.jpg';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PizzaHero from '../components/hero/PizzaHero';
 import PizzaCard from '../components/PizzaCard.astro';
@@ -104,14 +105,12 @@ const quotes = [
           the menu can be made vegan, and half of them already are.
         </p>
       </div>
-      <!-- Interim illustration from the hero scene until the real cashew-mozz photo arrives (see CONTENT-NEEDED.md) -->
-      <img
-        src={url("/images/melt.jpg")}
-        alt="Illustration of a vegan margherita baking in the wood-fired oven"
-        width="1500"
-        height="1125"
-        loading="lazy"
-        decoding="async"
+      <Picture
+        src={margheritaWide}
+        alt="A fresh margherita with basil, blistered from the wood fire, on a wooden board"
+        formats={['avif', 'webp']}
+        widths={[480, 800, 1320]}
+        sizes="(min-width: 768px) 540px, 100vw"
         class="aspect-[4/3] w-full rounded-3xl object-cover shadow-2xl ring-1 ring-flour/15"
       />
     </div>

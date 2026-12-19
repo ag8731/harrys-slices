@@ -244,5 +244,16 @@
       "height": 900
     },
     "alt": "Close-up of a blistered pepperoni pie"
+  },
+  {
+    "source": "IMG_5914.PNG",
+    "out": "margherita-wide",
+    "crop": {
+      "left": 0,
+      "top": 905,
+      "width": 1320,
+      "height": 990
+    },
+    "alt": "A fresh margherita with basil on a wooden board"
   }
 ]
