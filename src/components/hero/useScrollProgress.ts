@@ -3,12 +3,13 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import type { Progress } from './scene/types';
+import { followStep } from './follow';
 
 gsap.registerPlugin(ScrollTrigger);
 
 /**
  * Smooth-scrolls the page with Lenis and maps scroll position through the
- * hero section to progress.p in [0, 1] (scrubbed, so it eases a little).
+ * hero section to progress.p in [0, 1], eased and speed-capped (follow.ts).
  * A `pinned` value freezes progress there instead (used to capture stills).
  * `lenisRef` (optional) receives the Lenis instance so callers can scrollTo() smoothly.
  */
@@ -29,20 +30,22 @@ export function useScrollProgress(
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    const tween = gsap.to(progress, {
-      p: 1,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: section.current,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.6,
-      },
+    // Scroll sets a target; the animation follows it at a capped speed (see follow.ts),
+    // so fast flings and scrollbar drags fast-forward smoothly instead of jumping.
+    const trigger = ScrollTrigger.create({
+      trigger: section.current,
+      start: 'top top',
+      end: 'bottom bottom',
     });
+    progress.p = trigger.progress; // a reload mid-page starts where the page is, not from 0
+    const follow = (_time: number, deltaMs: number) => {
+      progress.p = followStep(progress.p, trigger.progress, Math.min(deltaMs / 1000, 0.1));
+    };
+    gsap.ticker.add(follow);
 
     return () => {
-      tween.scrollTrigger?.kill();
-      tween.kill();
+      gsap.ticker.remove(follow);
+      trigger.kill();
       gsap.ticker.remove(tick);
       lenis.destroy();
       if (lenisRef) lenisRef.current = null;
