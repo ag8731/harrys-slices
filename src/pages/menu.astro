@@ -1,0 +1,50 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import PizzaCard from '../components/PizzaCard.astro';
+import { site } from '../data/site';
+
+const pizzas = (await getCollection('pizzas')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout title="Menu" description={`Wood-fired pizza for pickup from ${site.name}. Plenty of vegan pies.`}>
+  <PageHeader
+    eyebrow="Weekly pickup"
+    title="The menu"
+    intro="A short list, done right. Everything is wood-fired, and every pie can be made vegan."
+  >
+    <div class="mt-8 flex flex-wrap items-center gap-4">
+      {
+        site.orderUrl ? (
+          <a href={site.orderUrl} class="btn btn-primary">
+            Order for pickup
+          </a>
+        ) : (
+          <span class="rounded-full border border-flour/25 px-4 py-2.5 text-sm text-flour/80">Online ordering opens soon</span>
+        )
+      }
+      <span class="text-sm text-flour/70">Pickup: {site.pickupWindows.join(' · ')}</span>
+    </div>
+  </PageHeader>
+
+  <section class="grain bg-flour">
+    <div class="mx-auto max-w-6xl px-5 py-20">
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {pizzas.map((pizza) => <PizzaCard pizza={pizza} />)}
+      </div>
+
+      <div class="mt-16 grid gap-6 rounded-3xl bg-char p-8 text-flour md:grid-cols-3">
+        <div>
+          <h2 class="text-2xl font-semibold">How pickup works</h2>
+          <p class="mt-2 text-sm text-flour/70">Placeholder process. We&rsquo;ll confirm the details with Harry.</p>
+        </div>
+        <ol class="space-y-3 text-sm text-flour/85 md:col-span-2 md:grid md:grid-cols-3 md:gap-6 md:space-y-0">
+          <li><span class="block font-display text-3xl text-crust">1</span>Order online and choose a pickup window.</li>
+          <li><span class="block font-display text-3xl text-crust">2</span>Harry fires your pie so it&rsquo;s fresh when you arrive.</li>
+          <li><span class="block font-display text-3xl text-crust">3</span>Grab it at {site.pickupLocation} and eat it while it&rsquo;s hot.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,56 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import PhotoPlaceholder from '../components/PhotoPlaceholder.astro';
+
+const entry = (await getEntry('story', 'harry'))!;
+const { Content } = await render(entry);
+
+const values = [
+  { icon: '🌾', title: 'Slow dough', body: 'Two days of cold fermentation for a crust that’s light, chewy and full of flavor.' },
+  { icon: '🌱', title: 'Plant-forward', body: 'Vegan pies that stand on their own, not as an afterthought.' },
+  { icon: '🔥', title: 'Real fire', body: 'Wood-fired, every time. 900°F and about 90 seconds.' },
+];
+---
+
+<BaseLayout title="Our Story" description={entry.data.intro}>
+  <PageHeader eyebrow="Our story" title={entry.data.title} intro={entry.data.intro} />
+
+  <section class="grain bg-flour">
+    <div class="mx-auto grid max-w-6xl gap-14 px-5 py-20 lg:grid-cols-[1.4fr_1fr]">
+      <article class="prose-story">
+        <Content />
+      </article>
+      <aside class="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">
+        <PhotoPlaceholder label="Portrait of Harry (natural light, flour on the apron)" class="aspect-[4/5]" />
+        <PhotoPlaceholder label="Early days: the first oven or first pizza" class="aspect-[4/3]" />
+      </aside>
+    </div>
+  </section>
+
+  <section class="bg-char text-flour">
+    <div class="mx-auto grid max-w-6xl gap-6 px-5 py-20 md:grid-cols-3">
+      {
+        values.map((v) => (
+          <div class="rounded-3xl bg-char-700 p-7">
+            <span class="text-3xl" aria-hidden="true">
+              {v.icon}
+            </span>
+            <h2 class="mt-4 text-2xl font-semibold">{v.title}</h2>
+            <p class="mt-2 text-flour/75">{v.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="bg-flour">
+    <div class="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-5 py-16 md:grid-cols-4">
+      <PhotoPlaceholder label="Dough balls proofing" class="aspect-square" />
+      <PhotoPlaceholder label="Hands stretching a pie" class="aspect-square" />
+      <PhotoPlaceholder label="Pizza going into the oven" class="aspect-square" />
+      <PhotoPlaceholder label="Slice pull with melty cheese" class="aspect-square" />
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,33 @@
+---
+import { site } from '../data/site';
+import Logo from './Logo.astro';
+---
+
+<footer class="bg-char-900 text-flour/80">
+  <div class="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <a href="/" class="flex items-center gap-2.5 text-flour">
+        <Logo class="h-9 w-9" />
+        <span class="font-display text-2xl font-semibold">{site.name}</span>
+      </a>
+      <p class="mt-4 max-w-sm text-sm leading-relaxed">{site.description}</p>
+    </div>
+    <div>
+      <h2 class="font-sans text-xs font-semibold uppercase tracking-[0.25em] text-crust">Visit</h2>
+      <ul class="mt-4 space-y-2 text-sm">
+        {site.nav.map((item) => <li><a href={item.href} class="hover:text-flour">{item.label}</a></li>)}
+      </ul>
+    </div>
+    <div>
+      <h2 class="font-sans text-xs font-semibold uppercase tracking-[0.25em] text-crust">Say hi</h2>
+      <ul class="mt-4 space-y-2 text-sm">
+        <li><a href={`mailto:${site.email}`} class="hover:text-flour">{site.email}</a></li>
+        <li><a href={site.social.instagram} class="hover:text-flour" rel="noopener">Instagram</a></li>
+        <li>Serving {site.serviceArea}</li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-flour/10 py-5 text-center text-xs text-flour/50">
+    © {new Date().getFullYear()} {site.name}. Made with flour, fire and a lot of patience.
+  </div>
+</footer>

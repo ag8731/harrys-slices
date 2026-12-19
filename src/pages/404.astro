@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+---
+
+<BaseLayout title="Not found">
+  <PageHeader eyebrow="404" title="This page fell off the peel." intro="It happens to the best of us.">
+    <div class="mt-8 flex gap-3">
+      <a href="/" class="btn btn-primary">Back home</a>
+      <a href="/menu" class="btn btn-ghost">See the menu</a>
+    </div>
+  </PageHeader>
+</BaseLayout>

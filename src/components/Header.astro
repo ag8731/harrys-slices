@@ -1,0 +1,54 @@
+---
+import { site } from '../data/site';
+import Logo from './Logo.astro';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<header class="sticky top-0 z-50 border-b border-flour/10 bg-char/85 text-flour backdrop-blur-md">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+    <a href="/" class="flex items-center gap-2.5" aria-label={`${site.name} home`}>
+      <Logo class="h-8 w-8" />
+      <span class="font-display text-xl font-semibold tracking-tight">{site.name}</span>
+    </a>
+
+    <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+      {
+        site.nav.map((item) => (
+          <a
+            href={item.href}
+            class:list={[
+              'rounded-full px-3.5 py-2 text-sm font-medium transition-colors hover:bg-flour/10',
+              path === item.href ? 'text-crust' : 'text-flour/85',
+            ]}
+            aria-current={path === item.href ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <a href="/parties#book" class="btn btn-primary ml-2 !py-2.5 text-sm">Book a party</a>
+    </nav>
+
+    <details class="group relative md:hidden">
+      <summary class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full hover:bg-flour/10" aria-label="Menu">
+        <svg class="h-6 w-6 group-open:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"></path>
+        </svg>
+        <svg class="hidden h-6 w-6 group-open:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"></path>
+        </svg>
+      </summary>
+      <nav class="absolute right-0 top-12 flex w-56 flex-col gap-1 rounded-2xl border border-flour/10 bg-char p-3 shadow-2xl" aria-label="Mobile">
+        {
+          site.nav.map((item) => (
+            <a href={item.href} class="rounded-lg px-3 py-2.5 text-base hover:bg-flour/10">
+              {item.label}
+            </a>
+          ))
+        }
+        <a href="/parties#book" class="btn btn-primary mt-2">Book a party</a>
+      </nav>
+    </details>
+  </div>
+</header>

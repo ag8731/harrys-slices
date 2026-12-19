@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { site } from '../data/site';
+---
+
+<BaseLayout title="Contact">
+  <PageHeader eyebrow="Contact" title="Say hi" intro="Questions, catering ideas, or just want to talk dough? Harry reads every message." />
+  <section class="grain bg-flour">
+    <div class="mx-auto grid max-w-6xl gap-6 px-5 py-20 md:grid-cols-3">
+      <a href={`mailto:${site.email}`} class="rounded-3xl bg-white/60 p-7 ring-1 ring-char/5 transition hover:-translate-y-1 hover:shadow-xl">
+        <span class="text-3xl" aria-hidden="true">✉️</span>
+        <h2 class="mt-4 text-2xl font-semibold">Email</h2>
+        <p class="mt-1 break-all text-tomato">{site.email}</p>
+      </a>
+      <a href={site.social.instagram} rel="noopener" class="rounded-3xl bg-white/60 p-7 ring-1 ring-char/5 transition hover:-translate-y-1 hover:shadow-xl">
+        <span class="text-3xl" aria-hidden="true">📸</span>
+        <h2 class="mt-4 text-2xl font-semibold">Instagram</h2>
+        <p class="mt-1 text-char/70">Weekly menus and party photos (placeholder link)</p>
+      </a>
+      <div class="rounded-3xl bg-white/60 p-7 ring-1 ring-char/5">
+        <span class="text-3xl" aria-hidden="true">📍</span>
+        <h2 class="mt-4 text-2xl font-semibold">Where</h2>
+        <p class="mt-1 text-char/70">Parties across {site.serviceArea}. Pickup at {site.pickupLocation}.</p>
+      </div>
+    </div>
+    <div class="mx-auto max-w-6xl px-5 pb-20">
+      <div class="flex flex-col items-start justify-between gap-6 rounded-3xl bg-char p-8 text-flour md:flex-row md:items-center">
+        <div>
+          <h2 class="text-3xl font-semibold">Planning a party?</h2>
+          <p class="mt-2 text-flour/75">The booking form gets you a quote fastest.</p>
+        </div>
+        <a href="/parties#book" class="btn btn-primary">Request a date</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
