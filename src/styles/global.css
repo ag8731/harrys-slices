@@ -100,6 +100,10 @@
     letter-spacing: 0.3em;
     text-transform: uppercase;
     color: var(--color-tomato);
+    /* A hand-inked squiggle underneath, echoing the illustrated hero. */
+    padding-bottom: 0.7rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='8' viewBox='0 0 56 8'%3E%3Cpath d='M2 5.2c4.5-3.6 8.2 2.6 12.7-.6s8.4-3.2 12.6.2 8.3 2.6 12.7-.4 8.2-2.4 13.4.6' fill='none' stroke='%23d9a35b' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")
+      no-repeat left bottom / 3.5rem 0.5rem;
   }
 
   /* Flour-dusted paper grain for light sections */

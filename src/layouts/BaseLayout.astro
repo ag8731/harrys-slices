@@ -1,5 +1,6 @@
 ---
 import '@fontsource-variable/fraunces';
+import { url } from '../lib/url';
 import '@fontsource-variable/inter';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
@@ -13,6 +14,8 @@ interface Props {
 
 const { title, description = site.description } = Astro.props;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · Wood-fired & vegan pizza`;
+// Link previews need an absolute image URL; set `site` in astro.config.mjs at go-live.
+const ogImage = Astro.site ? new URL(url('/images/hero-poster.jpg'), Astro.site).href : undefined;
 ---
 
 <!doctype html>
@@ -20,13 +23,16 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · Wood-fir
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
     <meta name="theme-color" content="#1f1a17" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {site.preview && <meta name="robots" content="noindex, nofollow" />}
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
     <meta name="generator" content={Astro.generator} />
   </head>
   <body class="min-h-screen">

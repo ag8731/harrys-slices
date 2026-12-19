@@ -11,6 +11,8 @@ export const PROFILE_POINTS = 72;
 export const SEGMENTS = 128;
 export const PIZZA_RADIUS = 1;
 export const TOP_Y = 0.035;
+/** Top surface of the melted cheese pools; baked toppings and finishes rest on this. */
+export const MELT_Y = TOP_Y + 0.008;
 /** Inner edge of the crust: sauce and toppings stay inside this. */
 export const SAUCE_RADIUS = 0.76;
 
@@ -65,9 +67,9 @@ export function pizzaProfile(n = PROFILE_POINTS): { points: P2[]; crust: number[
   return { points, crust };
 }
 
-const RAW = new THREE.Color('#efd6a8');
-const BAKED_TOP = new THREE.Color('#e5b56e');
-const BAKED_CRUST = new THREE.Color('#d0903f');
+const RAW = new THREE.Color('#f1dcb2');
+const BAKED_TOP = new THREE.Color('#eccb92');
+const BAKED_CRUST = new THREE.Color('#e0a861');
 
 /**
  * Leopard-spot char map in (around, along-profile) UV space. Spots are drawn
@@ -99,8 +101,9 @@ export function charTexture(): THREE.CanvasTexture {
       g.translate(u * W + du, v * H);
       g.scale(r * pxPerUnitU, r * pxPerUnitV);
       const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      // Mostly flat with a short falloff: the shader thresholds it into crisp spots.
       grad.addColorStop(0, `rgba(255,255,255,${alpha})`);
-      grad.addColorStop(0.55, `rgba(255,255,255,${alpha * 0.75})`);
+      grad.addColorStop(0.7, `rgba(255,255,255,${alpha * 0.9})`);
       grad.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = grad;
       g.beginPath();
@@ -110,14 +113,14 @@ export function charTexture(): THREE.CanvasTexture {
     }
   };
   // Broad toasty patches, then small dark leopard spots.
-  for (let k = 0; k < 160; k++) {
+  for (let k = 0; k < 70; k++) {
     const row = rows[Math.floor(rnd() * rows.length)];
-    spot(rnd(), row.v, 0.06 + rnd() * 0.08, 0.25 * row.w);
+    spot(rnd(), row.v, 0.05 + rnd() * 0.06, 0.25 * row.w);
   }
-  for (let k = 0; k < 420; k++) {
+  for (let k = 0; k < 300; k++) {
     const row = rows[Math.floor(rnd() * rows.length)];
     if (rnd() > row.w) continue;
-    spot(rnd(), row.v + (rnd() - 0.5) * 0.01, 0.012 + rnd() * 0.022, 0.75 + rnd() * 0.25);
+    spot(rnd(), row.v + (rnd() - 0.5) * 0.01, 0.014 + rnd() * 0.022, 0.75 + rnd() * 0.25);
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = THREE.RepeatWrapping;
@@ -129,6 +132,8 @@ export class DoughGeometry {
   readonly geometry = new THREE.BufferGeometry();
   private readonly ball = ballProfile();
   private readonly pizza = pizzaProfile();
+  /** Outward direction from the middle of the rim tube, per profile point (for crust bubbles). */
+  private readonly rimDir: P2[];
   private readonly positions: Float32Array;
   private readonly colors: Float32Array;
   private lastShape = -1;
@@ -138,6 +143,12 @@ export class DoughGeometry {
     const count = PROFILE_POINTS * (SEGMENTS + 1);
     this.positions = new Float32Array(count * 3);
     this.colors = new Float32Array(count * 3);
+    const cx = PIZZA_RADIUS - 0.12;
+    const cy = 0.075;
+    this.rimDir = this.pizza.points.map(([r, y]) => {
+      const len = Math.hypot(r - cx, y - cy) || 1;
+      return [(r - cx) / len, (y - cy) / len];
+    });
     const indices: number[] = [];
     const row = SEGMENTS + 1;
     for (let j = 0; j < PROFILE_POINTS - 1; j++) {
@@ -183,14 +194,20 @@ export class DoughGeometry {
       // The cornicione puffs up in the heat.
       const r = lerp(br, pr, s) + w * 0.025;
       const y = lerp(by, py, s) * (1 + w * 0.45);
+      // Air bubbles in the cornicione: blobby bumps that grow in the oven.
+      const [dr, dy] = this.rimDir[j];
+      // Only on the upper side of the rim, so the bottom stays flat on the counter.
+      const bubbleAmp = s * this.pizza.crust[j] * (0.011 + 0.016 * bake) * Math.min(1, Math.max(0, dy + 0.5));
       for (let i = 0; i <= SEGMENTS; i++) {
         const a = (i / SEGMENTS) * Math.PI * 2;
         // A little hand-stretched irregularity on the rim once it's a pizza.
         const wobble = 1 + s * this.pizza.crust[j] * 0.012 * Math.sin(a * 5 + 1.1) * Math.sin(a * 3);
+        const bump = Math.max(0, Math.sin(a * 9 + j * 0.31) * Math.sin(a * 5 - j * 0.17 + 1.3) + 0.25 * Math.sin(a * 17 + 0.4));
+        const rr = r * wobble + bubbleAmp * bump * dr;
         const k = (j * row + i) * 3;
-        this.positions[k] = r * wobble * Math.cos(a);
-        this.positions[k + 1] = y;
-        this.positions[k + 2] = r * wobble * Math.sin(a);
+        this.positions[k] = rr * Math.cos(a);
+        this.positions[k + 1] = y + bubbleAmp * bump * dy;
+        this.positions[k + 2] = rr * Math.sin(a);
       }
     }
     const attr = this.geometry.getAttribute('position') as THREE.BufferAttribute;

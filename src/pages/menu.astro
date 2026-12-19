@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
+import headerMenu from '../assets/photos/header-menu.jpg';
 import PizzaCard from '../components/PizzaCard.astro';
 import { site } from '../data/site';
 
@@ -10,6 +11,7 @@ const pizzas = (await getCollection('pizzas')).sort((a, b) => a.data.order - b.d
 
 <BaseLayout title="Menu" description={`Wood-fired pizza for pickup from ${site.name}. Plenty of vegan pies.`}>
   <PageHeader
+    image={headerMenu}
     eyebrow="Weekly pickup"
     title="The menu"
     intro="A short list, done right. Everything is wood-fired, and every pie can be made vegan."

@@ -1,3 +1,5 @@
+import { url } from '../lib/url';
+
 /**
  * Everything business-specific lives here so it can be swapped in one place
  * once Harry confirms the real details. Items marked PLACEHOLDER are listed
@@ -27,10 +29,10 @@ export const site = {
     instagram: 'https://instagram.com/',
   },
   nav: [
-    { href: '/menu', label: 'Menu' },
-    { href: '/parties', label: 'Pizza Parties' },
-    { href: '/story', label: 'Our Story' },
-    { href: '/contact', label: 'Contact' },
+    { href: url('/menu'), label: 'Menu' },
+    { href: url('/parties'), label: 'Pizza Parties' },
+    { href: url('/story'), label: 'Our Story' },
+    { href: url('/contact'), label: 'Contact' },
   ],
 } as const;
 

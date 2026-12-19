@@ -1,0 +1,47 @@
+---
+import { url } from '../lib/url';
+/**
+ * Short silent looping clip (e.g. a Live Photo) made by `npm run photos` into public/videos/.
+ * Plays only while on screen; reduced-motion users just see the poster frame.
+ */
+interface Props {
+  /** File name in public/videos/ without extension (the "out" name in photos/manifest.json). */
+  name: string;
+  alt: string;
+  /** Classes for the wrapper box (size / aspect ratio / rounding); the video fills it. */
+  class?: string;
+  /** e.g. 'object-[50%_30%]' to choose the focal point when the box crops the clip. */
+  videoClass?: string;
+}
+const { name, alt, class: className, videoClass } = Astro.props;
+---
+
+<div class:list={['relative overflow-hidden bg-char', className]}>
+<video
+  class:list={['absolute inset-0 h-full w-full object-cover', videoClass]}
+  src={url(`/videos/${name}.mp4`)}
+  poster={url(`/videos/${name}.jpg`)}
+  aria-label={alt}
+  muted
+  loop
+  playsinline
+  disablepictureinpicture
+  preload="none"
+  data-loop-video
+></video>
+</div>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const video = target as HTMLVideoElement;
+        if (isIntersecting && !reduce.matches) video.play().catch(() => {});
+        else video.pause();
+      }
+    },
+    { rootMargin: '200px' },
+  );
+  document.querySelectorAll<HTMLVideoElement>('video[data-loop-video]').forEach((v) => io.observe(v));
+</script>

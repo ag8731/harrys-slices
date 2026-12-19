@@ -1,13 +1,16 @@
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer } from '@react-three/drei';
+import { PerformanceMonitor } from '@react-three/drei';
+import { EffectComposer, SMAA } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import type { Recipe } from '../../../data/recipes';
 import { cameraAt, pizzaPose, range, smooth } from '../timeline';
 import { Dough } from './Dough';
+import { InkOutlineEffect } from './InkOutline';
 import { Kitchen, Peel } from './Kitchen';
 import { Oven } from './Oven';
 import { Ladle, Sauce } from './Sauce';
+import { backdropTexture } from './textures';
 import { Steam, Toppings } from './Toppings';
 import type { Progress } from './types';
 
@@ -19,31 +22,60 @@ interface Props {
   clean?: boolean;
 }
 
+/** Fog blends distant things into the middle of the backdrop gradient. */
+const FOG = '#2a1c14';
+
 export default function PizzaScene({ progress, recipe, active, clean = false }: Props) {
+  // Start sharp; PerformanceMonitor steps down to 1x on devices that can't keep up.
+  const [dpr, setDpr] = useState(clean ? 2 : 1.5);
   return (
     <Canvas
+      flat
       shadows="percentage"
-      dpr={[1, 1.75]}
+      dpr={dpr}
       frameloop={active ? 'always' : 'never'}
       camera={{ fov: 38, near: 0.05, far: 40, position: [0, 1, 2] }}
-      gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: clean }}
+      gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: clean }}
       aria-hidden
     >
-      <color attach="background" args={['#16110e']} />
-      <fog attach="fog" args={['#16110e', 7.5, 17]} />
-      <Environment resolution={128} frames={1}>
-        <Lightformer intensity={1.6} color="#ffe2c0" position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
-        <Lightformer intensity={0.8} color="#ff9a52" position={[-4, 1, -4]} rotation-y={Math.PI / 3} scale={[4, 2, 1]} />
-        <Lightformer intensity={0.5} color="#fff5e6" position={[4, 2, 3]} rotation-y={-Math.PI / 3} scale={[3, 3, 1]} />
-      </Environment>
+      {!clean && <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} flipflops={3} onFallback={() => setDpr(1)} />}
+      <Backdrop />
+      <fog attach="fog" args={[FOG, 7.5, 17]} />
       <Kitchen />
       <Oven progress={progress} />
       <Peel progress={progress} />
       <Pizza progress={progress} recipe={recipe} />
-      <Ladle progress={progress} sauce={recipe.sauce} />
       <CameraRig progress={progress} clean={clean} />
+      <EffectComposer multisampling={0}>
+        <Ink />
+        <SMAA />
+      </EffectComposer>
     </Canvas>
   );
+}
+
+/** Warm painted glow behind everything, instead of a flat fill. */
+function Backdrop() {
+  const scene = useThree((s) => s.scene);
+  const texture = useMemo(() => backdropTexture(), []);
+  useEffect(() => {
+    scene.background = texture;
+    return () => {
+      scene.background = null;
+      texture.dispose();
+    };
+  }, [scene, texture]);
+  return null;
+}
+
+function Ink() {
+  const effect = useMemo(() => new InkOutlineEffect(), []);
+  const pixelRatio = useThree((s) => s.viewport.dpr);
+  useEffect(() => {
+    effect.thickness = Math.max(1, pixelRatio);
+  }, [effect, pixelRatio]);
+  useEffect(() => () => effect.dispose(), [effect]);
+  return <primitive object={effect} dispose={null} />;
 }
 
 function Pizza({ progress, recipe }: { progress: Progress; recipe: Recipe }) {
@@ -57,6 +89,7 @@ function Pizza({ progress, recipe }: { progress: Progress; recipe: Recipe }) {
     <group ref={group}>
       <Dough progress={progress} />
       <Sauce progress={progress} sauce={recipe.sauce} />
+      <Ladle progress={progress} sauce={recipe.sauce} />
       <Toppings progress={progress} recipe={recipe} />
       <Steam progress={progress} />
     </group>

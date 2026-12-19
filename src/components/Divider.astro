@@ -1,0 +1,38 @@
+---
+import { mulberry32 } from '../lib/random';
+
+/**
+ * A soft, bumpy "dough edge" between two sections, echoing the illustrated
+ * hero. The `from` color (the section above) drips down over the `to` color
+ * (the section below). Pass CSS colors, e.g. var(--color-char).
+ */
+interface Props {
+  from: string;
+  to: string;
+  seed?: number;
+  class?: string;
+}
+const { from, to, seed = 7, class: className } = Astro.props;
+
+// Irregular scallops across a 1440-wide box, so it doesn't look machine-made.
+// Start at the top-right corner and walk left, bulging each scallop downward.
+const rng = mulberry32(seed);
+const W = 1440;
+const H = 48;
+const edgeY = () => (H * (0.2 + rng() * 0.2)).toFixed(1);
+let x = W;
+let d = `M0 0H${W}V${edgeY()}`;
+while (x > 0) {
+  const next = Math.max(0, x - (70 + rng() * 90));
+  const depth = (H * (0.6 + rng() * 0.38)).toFixed(1);
+  d += ` Q${((x + next) / 2).toFixed(1)} ${depth} ${next.toFixed(1)} ${edgeY()}`;
+  x = next;
+}
+d += 'Z';
+---
+
+<div class:list={['relative h-6 w-full sm:h-10', className]} style={`background:${to}`} aria-hidden="true">
+  <svg class="absolute inset-0 h-full w-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+    <path d={d} fill={from}></path>
+  </svg>
+</div>

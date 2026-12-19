@@ -1,9 +1,13 @@
 ---
 import { getCollection } from 'astro:content';
+import { url } from '../lib/url';
+import { Picture } from 'astro:assets';
+import harryAtTheOven from '../assets/photos/harry-peering-into-oven.jpg';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PizzaHero from '../components/hero/PizzaHero';
 import PizzaCard from '../components/PizzaCard.astro';
-import PhotoPlaceholder from '../components/PhotoPlaceholder.astro';
+import Divider from '../components/Divider.astro';
+import Icon from '../components/Icon.astro';
 import { site } from '../data/site';
 
 const featured = (await getCollection('pizzas')).filter((p) => p.data.featured).sort((a, b) => a.data.order - b.data.order);
@@ -28,6 +32,7 @@ const quotes = [
   </PizzaHero>
 
   <div id="after-hero"></div>
+  <Divider from="var(--color-char)" to="var(--color-flour)" seed={3} />
 
   <!-- Two ways to eat -->
   <section class="grain bg-flour">
@@ -36,7 +41,7 @@ const quotes = [
       <h2 class="mt-3 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">Grab one to go, or bring the whole oven to your party.</h2>
       <div class="mt-12 grid gap-6 md:grid-cols-2">
         <article class="flex flex-col rounded-3xl bg-char p-8 text-flour shadow-xl">
-          <span class="text-4xl" aria-hidden="true">🍕</span>
+          <Icon name="slice" class="h-11 w-11 text-crust" />
           <h3 class="mt-4 text-3xl font-semibold">Weekly pickup</h3>
           <p class="mt-3 leading-relaxed text-flour/80">
             A small batch of pies every week. Order ahead, pick a time, and grab it hot out of the oven.
@@ -46,11 +51,11 @@ const quotes = [
             <li>• {site.pickupLocation}</li>
           </ul>
           <div class="mt-auto pt-8">
-            <a href="/menu" class="btn btn-primary">See the menu</a>
+            <a href={url("/menu")} class="btn btn-primary">See the menu</a>
           </div>
         </article>
         <article class="flex flex-col rounded-3xl bg-tomato p-8 text-flour shadow-xl">
-          <span class="text-4xl" aria-hidden="true">🔥</span>
+          <Icon name="flame" class="h-11 w-11 text-flour" />
           <h3 class="mt-4 text-3xl font-semibold">Pizza oven parties</h3>
           <p class="mt-3 leading-relaxed text-flour/90">
             Harry rolls up with a wood-fired oven and makes pizzas to order for your guests. Birthdays, backyard hangs, office
@@ -62,12 +67,13 @@ const quotes = [
             <li>• Serving {site.serviceArea}</li>
           </ul>
           <div class="mt-auto pt-8">
-            <a href="/parties" class="btn btn-dark">Plan a party</a>
+            <a href={url("/parties")} class="btn btn-dark">Plan a party</a>
           </div>
         </article>
       </div>
     </div>
   </section>
+  <Divider from="var(--color-flour)" to="color-mix(in srgb, var(--color-flour-dark) 60%, var(--color-flour))" seed={7} />
 
   <!-- Featured pizzas -->
   <section class="bg-flour-dark/60">
@@ -77,13 +83,15 @@ const quotes = [
           <p class="eyebrow">From the oven</p>
           <h2 class="mt-3 text-4xl font-semibold sm:text-5xl">House favorites</h2>
         </div>
-        <a href="/menu" class="btn btn-ghost">Full menu →</a>
+        <a href={url("/menu")} class="btn btn-ghost">Full menu <Icon name="arrow" class="h-4 w-4" /></a>
       </div>
       <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {featured.map((pizza) => <PizzaCard pizza={pizza} />)}
       </div>
     </div>
   </section>
+
+  <Divider from="color-mix(in srgb, var(--color-flour-dark) 60%, var(--color-flour))" to="var(--color-basil)" seed={11} />
 
   <!-- Vegan callout -->
   <section class="relative overflow-hidden bg-basil text-flour">
@@ -96,14 +104,31 @@ const quotes = [
           the menu can be made vegan, and half of them already are.
         </p>
       </div>
-      <PhotoPlaceholder label="Close-up of cashew mozzarella melting on a pie" tone="dark" class="aspect-[4/3] w-full" />
+      <!-- Interim illustration from the hero scene until the real cashew-mozz photo arrives (see CONTENT-NEEDED.md) -->
+      <img
+        src={url("/images/melt.jpg")}
+        alt="Illustration of a vegan margherita baking in the wood-fired oven"
+        width="1500"
+        height="1125"
+        loading="lazy"
+        decoding="async"
+        class="aspect-[4/3] w-full rounded-3xl object-cover shadow-2xl ring-1 ring-flour/15"
+      />
     </div>
   </section>
+  <Divider from="var(--color-basil)" to="var(--color-flour)" seed={5} />
 
   <!-- Story teaser -->
   <section class="grain bg-flour">
     <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:grid-cols-[1fr_1.1fr]">
-      <PhotoPlaceholder label="Harry at the oven, mid-toss" class="aspect-[4/5] w-full" />
+      <Picture
+        src={harryAtTheOven}
+        alt="Harry leaning in to check a pie in his wood-fired oven, peel in hand"
+        formats={['avif', 'webp']}
+        widths={[480, 800, 1236]}
+        sizes="(min-width: 768px) 520px, 100vw"
+        class="aspect-[4/5] w-full rounded-3xl object-cover shadow-xl ring-1 ring-char/10"
+      />
       <div>
         <p class="eyebrow">Meet Harry</p>
         <h2 class="mt-3 text-4xl font-semibold leading-tight sm:text-5xl">One guy, one oven, a lot of dough.</h2>
@@ -111,10 +136,12 @@ const quotes = [
           Placeholder: a couple of sentences in Harry&rsquo;s own words about how he got hooked on pizza, why he went vegan-first,
           and what he loves about cooking for a crowd.
         </p>
-        <a href="/story" class="btn btn-dark mt-8">Read the story</a>
+        <a href={url("/story")} class="btn btn-dark mt-8">Read the story</a>
       </div>
     </div>
   </section>
+
+  <Divider from="var(--color-flour)" to="var(--color-char)" seed={9} />
 
   <!-- Testimonials (placeholder) -->
   <section class="bg-char text-flour">
@@ -142,7 +169,7 @@ const quotes = [
         <h2 class="text-4xl font-semibold sm:text-5xl">Got a party coming up?</h2>
         <p class="mt-3 text-lg text-flour/90">Tell Harry the date and headcount. He&rsquo;ll send back a quote.</p>
       </div>
-      <a href="/parties#book" class="btn btn-dark !px-7 !py-4 text-base">Request a date</a>
+      <a href={url("/parties#book")} class="btn btn-dark !px-7 !py-4 text-base">Request a date</a>
     </div>
   </section>
 </BaseLayout>

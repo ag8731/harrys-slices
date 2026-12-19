@@ -2,20 +2,35 @@
 import { getEntry, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
+import headerStory from '../assets/photos/header-story.jpg';
+import Icon from '../components/Icon.astro';
 import PhotoPlaceholder from '../components/PhotoPlaceholder.astro';
+import LoopVideo from '../components/LoopVideo.astro';
+import { Picture } from 'astro:assets';
+import toppingAPie from '../assets/photos/topping-a-pie.jpg';
+import intoTheOven from '../assets/photos/into-the-oven.jpg';
+import margherita from '../assets/photos/margherita.jpg';
+import pepperoni from '../assets/photos/pepperoni.jpg';
 
 const entry = (await getEntry('story', 'harry'))!;
 const { Content } = await render(entry);
 
+const process = [
+  { src: toppingAPie, step: 'Top', alt: "Harry's hand scattering toppings over a pie on the kitchen counter" },
+  { src: intoTheOven, step: 'Launch', alt: 'A topped pizza sliding into the glowing oven on a long peel' },
+  { src: margherita, step: 'Blister', alt: 'A fresh margherita with basil, straight out of the oven' },
+  { src: pepperoni, step: 'Slice', alt: 'A blistered pepperoni pie, sliced and ready' },
+];
+
 const values = [
-  { icon: '🌾', title: 'Slow dough', body: 'Two days of cold fermentation for a crust that’s light, chewy and full of flavor.' },
-  { icon: '🌱', title: 'Plant-forward', body: 'Vegan pies that stand on their own, not as an afterthought.' },
-  { icon: '🔥', title: 'Real fire', body: 'Wood-fired, every time. 900°F and about 90 seconds.' },
+  { icon: 'wheat' as const, title: 'Slow dough', body: 'Two days of cold fermentation for a crust that’s light, chewy and full of flavor.' },
+  { icon: 'sprout' as const, title: 'Plant-forward', body: 'Vegan pies that stand on their own, not as an afterthought.' },
+  { icon: 'flame' as const, title: 'Real fire', body: 'Wood-fired, every time. 900°F and about 90 seconds.' },
 ];
 ---
 
 <BaseLayout title="Our Story" description={entry.data.intro}>
-  <PageHeader eyebrow="Our story" title={entry.data.title} intro={entry.data.intro} />
+  <PageHeader image={headerStory} imagePosition="object-[70%_50%]" eyebrow="Our story" title={entry.data.title} intro={entry.data.intro} />
 
   <section class="grain bg-flour">
     <div class="mx-auto grid max-w-6xl gap-14 px-5 py-20 lg:grid-cols-[1.4fr_1fr]">
@@ -23,7 +38,7 @@ const values = [
         <Content />
       </article>
       <aside class="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">
-        <PhotoPlaceholder label="Portrait of Harry (natural light, flour on the apron)" class="aspect-[4/5]" />
+        <LoopVideo name="harry-kitchen-loop" alt="Harry scattering toppings over a pie in his kitchen" class="aspect-[4/5] rounded-2xl" />
         <PhotoPlaceholder label="Early days: the first oven or first pizza" class="aspect-[4/3]" />
       </aside>
     </div>
@@ -34,9 +49,7 @@ const values = [
       {
         values.map((v) => (
           <div class="rounded-3xl bg-char-700 p-7">
-            <span class="text-3xl" aria-hidden="true">
-              {v.icon}
-            </span>
+            <Icon name={v.icon} class="h-10 w-10 text-crust" />
             <h2 class="mt-4 text-2xl font-semibold">{v.title}</h2>
             <p class="mt-2 text-flour/75">{v.body}</p>
           </div>
@@ -47,10 +60,24 @@ const values = [
 
   <section class="bg-flour">
     <div class="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-5 py-16 md:grid-cols-4">
-      <PhotoPlaceholder label="Dough balls proofing" class="aspect-square" />
-      <PhotoPlaceholder label="Hands stretching a pie" class="aspect-square" />
-      <PhotoPlaceholder label="Pizza going into the oven" class="aspect-square" />
-      <PhotoPlaceholder label="Slice pull with melty cheese" class="aspect-square" />
+      {
+        process.map((p, i) => (
+          <figure>
+            <Picture
+              src={p.src}
+              alt={p.alt}
+              formats={['avif', 'webp']}
+              widths={[320, 640]}
+              sizes="(min-width: 1152px) 270px, (min-width: 768px) 25vw, 50vw"
+              class="aspect-square w-full rounded-2xl object-cover"
+            />
+            <figcaption class="mt-3 flex items-baseline gap-2 text-sm text-char/60">
+              <span class="font-display text-lg font-semibold text-crust">{i + 1}</span>
+              {p.step}
+            </figcaption>
+          </figure>
+        ))
+      }
     </div>
   </section>
 </BaseLayout>

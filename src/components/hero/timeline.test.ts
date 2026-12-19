@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAMERA_KEYS,
+  BAKE_TURN,
   OVEN_FLOOR_Y,
+  PEEL_THICK,
+  hearthY,
   PIZZA_IN_OVEN_Z,
   STAGES,
   bakeAmount,
   cameraAt,
+  cheeseMelt,
   doughShape,
+  doughSquash,
+  dropState,
   kneadState,
   peelPose,
   pizzaPose,
@@ -67,7 +73,7 @@ describe('dough', () => {
 describe('pizza and peel', () => {
   it('pizza rests on the counter, goes into the oven, and comes out on the peel', () => {
     expect(pizzaPose(0.5).position).toEqual([0, 0, 0]);
-    const inOven = pizzaPose(0.84).position;
+    const inOven = pizzaPose(0.842).position; // bake, between the two turns, resting on the floor
     expect(inOven[1]).toBeCloseTo(OVEN_FLOOR_Y);
     expect(inOven[2]).toBeCloseTo(PIZZA_IN_OVEN_Z);
     const end = pizzaPose(1).position;
@@ -82,11 +88,32 @@ describe('pizza and peel', () => {
     }
   });
 
-  it('peel is hidden before the oven stage', () => {
+  it('peel is hidden before the oven stage, then stays to turn and fetch the pie', () => {
     expect(peelPose(0.3).visible).toBe(false);
     expect(peelPose(0.7).visible).toBe(true);
-    expect(peelPose(0.84).visible).toBe(false);
+    expect(peelPose(0.84).visible).toBe(true);
     expect(peelPose(1).visible).toBe(true);
+  });
+
+  it('peel never sinks below the counter, landing or oven floor', () => {
+    for (let p = 0.66; p <= 1; p += 0.001) {
+      const [, y, z] = peelPose(p).position;
+      expect(y).toBeGreaterThanOrEqual(hearthY(z) - 1e-9);
+    }
+  });
+
+  it('pie turns a quarter turn, then another, during the bake', () => {
+    const yaw = (p: number) => pizzaPose(p).rotation[1];
+    expect(yaw(0.8)).toBeCloseTo(0);
+    expect(yaw(0.842)).toBeCloseTo(BAKE_TURN);
+    expect(yaw(0.88)).toBeCloseTo(2 * BAKE_TURN);
+    expect(yaw(1)).toBeCloseTo(2 * BAKE_TURN);
+  });
+
+  it('pie sits on the peel blade, not inside it', () => {
+    // While being carried in, the pie rests exactly on top of the blade.
+    const p = 0.75;
+    expect(pizzaPose(p).position[1]).toBeCloseTo(peelPose(p).position[1] + PEEL_THICK);
   });
 });
 
@@ -98,5 +125,48 @@ describe('cameraAt', () => {
       const b = cameraAt(p + 0.001).position;
       expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(0.1);
     }
+  });
+});
+
+describe('cheeseMelt', () => {
+  it('stays solid until the bake, then melts fully', () => {
+    expect(cheeseMelt(0.5)).toBe(0);
+    expect(cheeseMelt(0.79)).toBe(0);
+    expect(cheeseMelt(0.84)).toBeGreaterThan(0);
+    expect(cheeseMelt(0.84)).toBeLessThan(1);
+    expect(cheeseMelt(0.9)).toBe(1);
+  });
+});
+
+describe('doughSquash', () => {
+  it('is neutral outside the toss and its landing', () => {
+    expect(doughSquash(0)).toBe(0);
+    expect(doughSquash(0.3)).toBe(0);
+    expect(doughSquash(0.6)).toBe(0);
+  });
+
+  it('crouches before the toss, stretches in flight and is round at the top of the arc', () => {
+    expect(doughSquash(0.118)).toBeLessThan(0);
+    expect(doughSquash(0.135)).toBeGreaterThan(0.1);
+    expect(doughSquash(0.17)).toBeCloseTo(0, 5);
+  });
+
+  it('squashes as it lands', () => {
+    expect(doughSquash(0.227)).toBeLessThan(-0.1);
+  });
+
+  it('never jumps between stage boundaries', () => {
+    for (let p = 0.1; p < 0.25; p += 0.0005) {
+      expect(Math.abs(doughSquash(p + 0.0005) - doughSquash(p))).toBeLessThan(0.05);
+    }
+  });
+});
+
+describe('dropState', () => {
+  it('falls, lands with a squash, then settles flat', () => {
+    expect(dropState(0)).toEqual({ fall: 1, squash: 0 });
+    expect(dropState(0.72).fall).toBe(0);
+    expect(dropState(0.8).squash).toBeGreaterThan(0.2);
+    expect(dropState(1)).toEqual({ fall: 0, squash: 0 });
   });
 });

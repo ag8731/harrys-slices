@@ -1,7 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
-import PhotoPlaceholder from '../components/PhotoPlaceholder.astro';
+import headerParties from '../assets/photos/header-parties.jpg';
+import Icon from '../components/Icon.astro';
+import LoopVideo from '../components/LoopVideo.astro';
+import { Picture } from 'astro:assets';
+import partyOvenWide from '../assets/photos/party-oven-wide.jpg';
+import partyTable from '../assets/photos/party-table.jpg';
+import ovenAtDusk from '../assets/photos/oven-at-dusk.jpg';
+import ovenCrew from '../assets/photos/oven-crew.jpg';
 import PartyRequestForm from '../components/PartyRequestForm';
 import { FAQ, PACKAGES, STEPS } from '../data/parties';
 import { site } from '../data/site';
@@ -9,6 +16,7 @@ import { site } from '../data/site';
 
 <BaseLayout title="Pizza Oven Parties" description={`Book ${site.name} to bring a wood-fired pizza oven to your party.`}>
   <PageHeader
+    image={headerParties}
     eyebrow="Pizza oven parties"
     title="We bring the fire. You bring the people."
     intro="A wood-fired oven in your backyard, pizzas made to order, and guests who can stretch and top their own. Vegan-friendly from the start."
@@ -35,8 +43,64 @@ import { site } from '../data/site';
         }
       </ol>
       <div class="mt-12 grid gap-4 sm:grid-cols-3">
-        <PhotoPlaceholder label="The oven set up at a party, guests around it" class="aspect-[4/3] sm:col-span-2" />
-        <PhotoPlaceholder label="Kids stretching their own dough" class="aspect-[4/3] sm:aspect-auto" />
+        <Picture
+          src={partyOvenWide}
+          alt="Harry prepping pizzas at the counter while the wood-fired oven roars, under yellow patio umbrellas"
+          formats={['avif', 'webp']}
+          widths={[640, 1000, 1500, 1958]}
+          sizes="(min-width: 1152px) 730px, (min-width: 640px) 66vw, 100vw"
+          pictureAttributes={{ class: 'block sm:col-span-2' }}
+          class="aspect-[4/3] w-full rounded-2xl object-cover"
+        />
+        <LoopVideo
+          name="guest-launch-loop"
+          alt="A guest sliding her own pizza into the oven with the long peel"
+          class="aspect-[4/3] rounded-2xl sm:aspect-auto"
+          videoClass="object-[50%_15%]"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Scenes from a party -->
+  <section class="bg-flour">
+    <div class="mx-auto max-w-6xl px-5 pb-20">
+      <p class="eyebrow">Scenes from a party</p>
+      <h2 class="mt-3 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">Long table, hot oven, nobody leaves early.</h2>
+      <div class="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
+        <Picture
+          src={partyTable}
+          alt="Guests around a long table of pizzas under yellow umbrellas by the pool"
+          formats={['avif', 'webp']}
+          widths={[640, 1000, 1536]}
+          sizes="(min-width: 1152px) 730px, (min-width: 768px) 66vw, 100vw"
+          pictureAttributes={{ class: 'col-span-2 block' }}
+          class="aspect-[3/2] h-full w-full rounded-2xl object-cover"
+        />
+        <Picture
+          src={ovenAtDusk}
+          alt="The oven glowing at dusk under string lights and banana leaves"
+          formats={['avif', 'webp']}
+          widths={[400, 800, 1300]}
+          sizes="(min-width: 1152px) 360px, (min-width: 768px) 33vw, 50vw"
+          pictureAttributes={{ class: 'block md:row-span-2' }}
+          class="aspect-[4/5] h-full w-full rounded-2xl object-cover md:aspect-auto"
+        />
+        <LoopVideo
+          name="pizza-cutting-loop"
+          alt="Slicing a fresh pie on the board at the party table"
+          class="aspect-[4/5] rounded-2xl md:aspect-[4/3]"
+          videoClass="object-[30%_50%]"
+        />
+        <Picture
+          src={ovenCrew}
+          alt="Harry and a friend working the oven at golden hour"
+          formats={['avif', 'webp']}
+          widths={[400, 800, 1300]}
+          sizes="(min-width: 1152px) 360px, (min-width: 768px) 33vw, 100vw"
+          pictureAttributes={{ class: 'col-span-2 block md:col-span-1' }}
+          class="aspect-[4/3] h-full w-full rounded-2xl object-cover object-[50%_30%]"
+        />
       </div>
     </div>
   </section>
@@ -62,7 +126,14 @@ import { site } from '../data/site';
               </p>
               <p class="mt-5 font-display text-4xl">{p.price}</p>
               <ul class="mt-5 space-y-2 text-sm text-flour/85">
-                {p.features.map((f) => <li>✓ {f}</li>)}
+                {
+                  p.features.map((f) => (
+                    <li class="flex items-start gap-2">
+                      <Icon name="check" class="mt-0.5 h-4 w-4 shrink-0" />
+                      {f}
+                    </li>
+                  ))
+                }
               </ul>
               <a href="#book" class:list={['btn mt-auto self-start', p.highlight ? 'btn-dark' : 'btn-ghost']} style="margin-top: 2rem">
                 Request this

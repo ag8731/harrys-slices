@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# raw, un-anonymized photos (processed copies go to src/assets/photos via `npm run photos`)
+photos/originals/

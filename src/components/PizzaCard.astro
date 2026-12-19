@@ -1,5 +1,7 @@
 ---
+import { url } from '../lib/url';
 import type { CollectionEntry } from 'astro:content';
+import Icon from './Icon.astro';
 import PhotoPlaceholder from './PhotoPlaceholder.astro';
 
 interface Props {
@@ -14,7 +16,7 @@ const { name, description, price, vegan, veganOption, image } = pizza.data;
     {
       image ? (
         <img
-          src={image}
+          src={url(image)}
           alt={`${name} pizza`}
           loading="lazy"
           decoding="async"
@@ -36,6 +38,13 @@ const { name, description, price, vegan, veganOption, image } = pizza.data;
       <span class="font-display text-xl text-tomato">{price}</span>
     </div>
     <p class="mt-2 text-[0.95rem] leading-relaxed text-char/75">{description}</p>
-    {veganOption && <p class="mt-3 text-sm font-medium text-basil">🌱 {veganOption}</p>}
+    {
+      veganOption && (
+        <p class="mt-3 flex items-center gap-1.5 text-sm font-medium text-basil">
+          <Icon name="sprout" class="h-4 w-4 shrink-0" />
+          {veganOption}
+        </p>
+      )
+    }
   </div>
 </article>

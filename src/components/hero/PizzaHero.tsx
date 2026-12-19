@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState, type RefObject } from 'react';
+import { url } from '../../lib/url';
 import { CHEESES, FINISHES, SAUCES, findRecipe, pickRecipe, toppingSentence, type Recipe } from '../../data/recipes';
 import { site } from '../../data/site';
 import { STAGES, stageAt, type StageId } from './timeline';
@@ -14,6 +15,13 @@ function initialRecipe(): Recipe {
 
 /** `?render=1` hides the captions so the scene can be captured as a product shot. */
 const renderMode = () => new URLSearchParams(window.location.search).has('render');
+
+/** In render mode, `?p=0.97` pins scroll progress so a still can be captured without scrolling. */
+function pinnedProgress(): number | undefined {
+  const params = new URLSearchParams(window.location.search);
+  const p = Number.parseFloat(params.get('p') ?? '');
+  return params.has('render') && Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : undefined;
+}
 
 function canAnimate(): boolean {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -36,7 +44,8 @@ export default function PizzaHero() {
 
 function ScrollHero({ recipe, onShuffle }: { recipe: Recipe; onShuffle: () => void }) {
   const section = useRef<HTMLElement>(null);
-  const progress = useScrollProgress(section, true);
+  const [pinned] = useState(pinnedProgress);
+  const progress = useScrollProgress(section, true, pinned);
   const [active, setActive] = useState(true);
   const [clean] = useState(renderMode);
 
@@ -172,7 +181,7 @@ function Captions({ progress, recipe, onShuffle }: { progress: Progress; recipe:
                     <span className="mt-1 block font-display text-2xl text-flour">{recipe.name}</span>
                   </p>
                   <div className={`mt-4 flex flex-wrap gap-2 ${cta ? 'pointer-events-auto' : ''}`}>
-                    <a href="/parties" className="btn btn-primary">
+                    <a href={url("/parties")} className="btn btn-primary">
                       Book a pizza party
                     </a>
                     <a href={site.orderUrl || '/menu'} className="btn btn-ghost">
@@ -203,11 +212,18 @@ function Captions({ progress, recipe, onShuffle }: { progress: Progress; recipe:
 function StaticHero({ recipe, onShuffle }: { recipe: Recipe; onShuffle: () => void }) {
   return (
     <section className="relative flex min-h-[88svh] items-center overflow-hidden bg-char text-flour">
+      {/* Show the pie named in the caption, so Shuffle visibly changes it. Falls back
+          to the generic poster for a recipe without a rendered menu image. */}
       <img
-        src="/images/hero-poster.jpg"
+        key={recipe.id}
+        src={url(`/images/pizzas/${recipe.id}.jpg`)}
         alt=""
         className="absolute inset-0 h-full w-full object-cover opacity-60"
-        onError={(e) => (e.currentTarget.style.display = 'none')}
+        onError={(e) => {
+          const img = e.currentTarget;
+          if (img.src.endsWith('/images/hero-poster.jpg')) img.style.display = 'none';
+          else img.src = url('/images/hero-poster.jpg');
+        }}
       />
       <div className="absolute inset-0 bg-gradient-to-r from-char via-char/80 to-transparent" />
       <div className="relative mx-auto w-full max-w-6xl px-6 py-24">
@@ -218,7 +234,7 @@ function StaticHero({ recipe, onShuffle }: { recipe: Recipe; onShuffle: () => vo
           Today&rsquo;s pie: <span className="font-display text-xl text-flour">{recipe.name}</span>, {recipe.tagline}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a href="/parties" className="btn btn-primary">
+          <a href={url("/parties")} className="btn btn-primary">
             Book a pizza party
           </a>
           <a href={site.orderUrl || '/menu'} className="btn btn-ghost">

@@ -7,7 +7,7 @@ Website for Harry's wood-fired (and very vegan-friendly) pizza business: weekly 
 ## Stack
 
 - [Astro](https://astro.build) with React islands, TypeScript and Tailwind CSS v4
-- Homepage hero: `three` + `@react-three/fiber` + `@react-three/drei`, driven by scroll through GSAP ScrollTrigger, with Lenis smooth scrolling
+- Homepage hero: `three` + `@react-three/fiber` + `@react-three/drei` + `@react-three/postprocessing`, driven by scroll through GSAP ScrollTrigger, with Lenis smooth scrolling
 - Vitest for the pure logic (timeline, recipes, random scatter), oxlint for linting
 
 ## Commands
@@ -31,7 +31,9 @@ Website for Harry's wood-fired (and very vegan-friendly) pizza business: weekly 
 | `src/content/story/harry.md` | The Our Story page |
 | `src/components/hero/` | The scroll-driven 3D pizza hero |
 | `src/components/hero/timeline.ts` | Pure function of scroll progress: stage ranges, dough shape, pizza/peel poses, camera keyframes |
-| `src/components/hero/scene/` | Procedural 3D parts: dough, sauce + ladle, cheese/toppings, oven + fire, peel, kitchen |
+| `src/components/hero/scene/` | Procedural 3D parts: dough, sauce + ladle, cheese/toppings + melt, oven + fire, peel, kitchen |
+| `src/components/hero/scene/toon.ts` | Shared cel-shading material kit (`toonMaterial`, `useToon`) |
+| `src/components/hero/scene/InkOutline.ts` | Post-processing pass that inks outlines from the depth buffer |
 
 ### The hero
 
@@ -41,9 +43,21 @@ knead → toss → stretch → sauce → cheese → toppings → into the oven �
 
 Everything is procedural geometry and canvas textures, so no 3D assets are needed. Later, Blender-made glTF models can replace individual parts without touching the timeline.
 
+The look is an illustrated, cel-shaded style:
+
+- **Materials:** every lit surface uses `toonMaterial()` from `scene/toon.ts`. That gives hard light bands, a painted rim light, and an optional specular "gloss" dot for wet or shiny things. New parts should use it too (`useToon({...})` in JSX), so they match.
+- **Ink outlines:** `scene/InkOutline.ts` draws them in one full-screen pass. It takes the Laplacian of 1/depth, which is ~0 on flat surfaces and spikes at silhouettes and creases. Transparent things (steam, flames, flour) don't write depth, so they don't get outlined.
+- **Colors render as written:** the canvas is `flat` (no tone mapping), so palette colors come out exactly as specified.
+- **Melting cheese:** `scene/CheeseMelt.tsx` draws metaball pools around each piece, spreading as the pie bakes.
+- **Shader gotcha:** never write `smoothstep(a, b, x)` with `a > b`. It's undefined in GLSL and returns 0 on Windows (ANGLE). Use `1.0 - smoothstep(b, a, x)`.
+
 URL helpers:
 - `/?pie=ricotta-hot-honey` forces a specific recipe (ids are in `src/data/recipes.ts`).
-- `/?render=1` hides the captions and caption offset. It was used to render the placeholder menu photos in `public/images/pizzas/` and the reduced-motion poster `public/images/hero-poster.jpg` (scroll to the end, screenshot the canvas).
+- `/?render=1` hides the captions and caption offset, and renders at 2x. Add `&p=0.97` to pin scroll progress at that point, so a still can be captured without scrolling. In render mode the canvas keeps its drawing buffer, so `canvas.toDataURL()` works.
+  - These stills were captured this way:
+    - the menu images in `public/images/pizzas/`: `?render=1&pie=<id>&p=1` at 750×562
+    - the reduced-motion poster `public/images/hero-poster.jpg`: vegan-margherita, `p=1`, at 1200×675
+    - the homepage stills `public/images/melt.jpg` (`p=0.86`, 750×562) and `public/images/oven.jpg` (`p=0.715`, 600×750)
 
 Visitors with reduced motion turned on, or without WebGL, get a static hero instead.
 

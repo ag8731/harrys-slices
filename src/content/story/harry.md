@@ -20,4 +20,4 @@ Flour, water, salt and a tiny bit of yeast, then 48 hours in the fridge. That sl
 
 ## What's next
 
-Weekly pizza drops for pickup, and a pizza oven that shows up at your party so everyone gets to build their own pie. If you want in on either, [say hi](/contact).
+Weekly pizza drops for pickup, and a pizza oven that shows up at your party so everyone gets to build their own pie. If you want in on either, [say hi](../contact/).
