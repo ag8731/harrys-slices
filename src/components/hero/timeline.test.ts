@@ -16,6 +16,8 @@ import {
   kneadState,
   peelPose,
   pizzaPose,
+  portraitFit,
+  FRAMED_ASPECT,
   stageAt,
   stageProgress,
 } from './timeline';
@@ -168,5 +170,23 @@ describe('dropState', () => {
     expect(dropState(0.72).fall).toBe(0);
     expect(dropState(0.8).squash).toBeGreaterThan(0.2);
     expect(dropState(1)).toEqual({ fall: 0, squash: 0 });
+  });
+});
+
+describe('portraitFit', () => {
+  it('leaves landscape framing alone', () => {
+    expect(portraitFit(16 / 9)).toBe(1);
+    expect(portraitFit(FRAMED_ASPECT)).toBe(1);
+  });
+
+  it('backs off on portrait screens so the same scene width fits across', () => {
+    const phone = 440 / 800;
+    expect(portraitFit(phone) * phone).toBeCloseTo(FRAMED_ASPECT);
+    expect(portraitFit(0.75)).toBeLessThan(portraitFit(phone));
+  });
+
+  it('is capped for absurdly narrow windows', () => {
+    expect(portraitFit(0.05)).toBeLessThanOrEqual(2.4);
+    expect(Number.isFinite(portraitFit(0))).toBe(true);
   });
 });

@@ -4,9 +4,9 @@ import { PerformanceMonitor } from '@react-three/drei';
 import { EffectComposer, SMAA } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import type { Recipe } from '../../../data/recipes';
-import { cameraAt, pizzaPose, range, smooth } from '../timeline';
+import { cameraAt, pizzaPose, portraitFit, range, smooth } from '../timeline';
 import { Dough } from './Dough';
-import { InkOutlineEffect } from './InkOutline';
+import { INK_FADE, InkOutlineEffect } from './InkOutline';
 import { Kitchen, Peel } from './Kitchen';
 import { Oven } from './Oven';
 import { Ladle, Sauce } from './Sauce';
@@ -24,23 +24,42 @@ interface Props {
 
 /** Fog blends distant things into the middle of the backdrop gradient. */
 const FOG = '#2a1c14';
+const FOG_RANGE = [7.5, 17] as const;
+
+/**
+ * Render scale to start at. Small viewports (phones) have few CSS pixels on a
+ * 3x screen, so they can afford 2x, which keeps the ink lines crisp instead of
+ * stair-stepped. Big desktop windows stay at 1.5x.
+ */
+function startDpr(): number {
+  const small = window.innerWidth * window.innerHeight <= 1.2e6;
+  return Math.max(1, Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5));
+}
 
 export default function PizzaScene({ progress, recipe, active, clean = false }: Props) {
-  // Start sharp; PerformanceMonitor steps down to 1x on devices that can't keep up.
-  const [dpr, setDpr] = useState(clean ? 2 : 1.5);
+  // Start sharp; PerformanceMonitor steps down toward 1x on devices that can't keep up.
+  const [maxDpr] = useState(() => (clean ? 2 : startDpr()));
+  const [dpr, setDpr] = useState(maxDpr);
   return (
     <Canvas
       flat
       shadows="percentage"
       dpr={dpr}
       frameloop={active ? 'always' : 'never'}
-      camera={{ fov: 38, near: 0.05, far: 40, position: [0, 1, 2] }}
+      camera={{ fov: 38, near: 0.1, far: 40, position: [0, 1, 2] }}
       gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: clean }}
       aria-hidden
     >
-      {!clean && <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} flipflops={3} onFallback={() => setDpr(1)} />}
+      {!clean && (
+        <PerformanceMonitor
+          onDecline={() => setDpr((d) => Math.max(1, d - 0.5))}
+          onIncline={() => setDpr((d) => Math.min(maxDpr, d + 0.5))}
+          flipflops={3}
+          onFallback={() => setDpr(1)}
+        />
+      )}
       <Backdrop />
-      <fog attach="fog" args={[FOG, 7.5, 17]} />
+      <Fog />
       <Kitchen />
       <Oven progress={progress} />
       <Peel progress={progress} />
@@ -68,12 +87,28 @@ function Backdrop() {
   return null;
 }
 
+/** How far the camera backs off from its keyframes to fit a portrait screen. */
+function useFit(): number {
+  const size = useThree((s) => s.size);
+  return portraitFit(size.width / Math.max(1, size.height));
+}
+
+/** Fog distances stretch with the camera, so a phone sees the same haze as a desktop. */
+function Fog() {
+  const fit = useFit();
+  return <fog attach="fog" args={[FOG, FOG_RANGE[0] * fit, FOG_RANGE[1] * fit]} />;
+}
+
 function Ink() {
   const effect = useMemo(() => new InkOutlineEffect(), []);
   const pixelRatio = useThree((s) => s.viewport.dpr);
+  const fit = useFit();
   useEffect(() => {
-    effect.thickness = Math.max(1, pixelRatio);
+    effect.thickness = Math.max(1, Math.round(pixelRatio));
   }, [effect, pixelRatio]);
+  useEffect(() => {
+    effect.setFade(INK_FADE[0] * fit, INK_FADE[1] * fit);
+  }, [effect, fit]);
   useEffect(() => () => effect.dispose(), [effect]);
   return <primitive object={effect} dispose={null} />;
 }
@@ -101,13 +136,12 @@ const lookTarget = new THREE.Vector3();
 function CameraRig({ progress, clean }: { progress: Progress; clean: boolean }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
+  const fit = useFit();
   const pointer = useRef({ x: 0, y: 0 });
 
   useFrame((state, delta) => {
     const { position, target } = cameraAt(progress.p);
     // Portrait screens: back the camera off so the pizza still fits across.
-    const aspect = size.width / Math.max(1, size.height);
-    const fit = aspect < 1 ? 1 + (1 / aspect - 1) * 0.6 : 1;
     // A touch of pointer parallax on desktop.
     const k = 1 - Math.exp(-delta * 3);
     pointer.current.x += (state.pointer.x - pointer.current.x) * k;

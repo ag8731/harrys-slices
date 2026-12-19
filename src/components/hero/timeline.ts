@@ -299,6 +299,19 @@ export const CAMERA_KEYS: readonly CameraKey[] = [
   { p: 1, position: [0, 2.52, 2.72], target: [0, 0.35, 0.31] },
 ];
 
+/** The camera keys are framed for screens at least this wide (width / height). */
+export const FRAMED_ASPECT = 1.1;
+const MAX_FIT = 2.4;
+
+/**
+ * How much further back the camera sits than its keyframe on a narrow screen,
+ * so the same width of scene (the whole pie) still fits across a portrait phone.
+ * 1 on anything at least FRAMED_ASPECT wide.
+ */
+export function portraitFit(aspect: number): number {
+  return Math.min(MAX_FIT, Math.max(1, FRAMED_ASPECT / Math.max(aspect, 1e-3)));
+}
+
 /** Height of the dough above the counter at toss progress t (a simple throw-and-catch arc). */
 export function tossHeight(t: number): number {
   return 1.7 * 4 * t * (1 - t);
